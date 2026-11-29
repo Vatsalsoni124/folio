@@ -234,7 +234,7 @@ class Store:
         with local_db() as db:
             db.executemany("delete from files where owner=? and key=?", ((self.user_id, key) for key in keys))
 
-    def signed_file(self, key: str) -> str:
+    def signed_file(self, key: str, download: bool = True) -> str:
         if not re.fullmatch(r"[0-9a-f-]{36}\.(pdf|docx)", key):
             raise HTTPException(404, "The original document could not be found.")
         result = self.remote("POST", f"/storage/v1/object/sign/resumes/{self.user_id}/{key}", json={"expiresIn": 60})
@@ -243,8 +243,10 @@ class Store:
         path = result.json().get("signedURL", "")
         if not isinstance(path, str) or not path.startswith("/object/sign/resumes/"):
             raise HTTPException(503, "Could not create a private download link.")
-        separator = "&" if "?" in path else "?"
-        return self.origin + "/storage/v1" + path + separator + "download"
+        url = self.origin + "/storage/v1" + path
+        if download:
+            url += ("&" if "?" in path else "?") + "download"
+        return url
 
     def read_local_file(self, key: str) -> tuple[bytes, str]:
         with local_db() as db:

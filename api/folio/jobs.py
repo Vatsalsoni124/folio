@@ -98,7 +98,10 @@ def recommended_openings(roles: list[dict]) -> list[dict]:
     for posting in (item for board in boards for item in board):
         for index, role in enumerate(roles):
             title = role["title"]
-            aliases, _skills = ROLE_SIGNALS[title]
+            signals = ROLE_SIGNALS.get(title)
+            if not signals:
+                continue
+            aliases, _skills = signals
             if any(_term(term).search(posting["title"]) for term in (title, *aliases)):
                 ranked.append((index, {**posting, "role": title}))
                 break

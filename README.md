@@ -49,7 +49,7 @@ See [Google sign-in setup](https://supabase.com/docs/guides/auth/social-sign-in/
 ## Optional services
 
 - Set `REDIS_URL` to share rate limits across API instances. To run document parsing through RQ, set `FOLIO_PARSE_QUEUE=1` and the same generated Fernet key in `FOLIO_QUEUE_KEY` on the API and worker. Leave `REDIS_URL` empty to use the private Compose Redis instance with `docker compose --profile queue up --build`. For an external Redis instance, run `python -m folio.worker` with the worker environment, access to Redis, and an `api` working directory.
-- Install `api/requirements-semantic.txt` and set `FOLIO_EMBEDDING_MODEL` to a local checkpoint for semantic candidates. The deterministic score works without a model. Set the `FOLIO_LLM_*` values to enable an OpenAI-compatible revision provider, or leave the provider disabled to use only local edits.
+- Install `api/requirements-semantic.txt` and set `FOLIO_EMBEDDING_MODEL` to a local checkpoint for semantic candidates. The deterministic score works without a model. Set the `FOLIO_LLM_*` values to enable Gemini job-specific rewrites or the legacy OpenAI-compatible operation selector. Gemini receives resume and job-description text only after the user requests a rewrite; Google API terms and pricing apply. Leave the provider disabled for local source-backed edits.
 - Install Tesseract and add it to PATH or set `FOLIO_TESSERACT_CMD`. The embedded PyMuPDF fallback can use a directory containing English trained data via `TESSDATA_PREFIX`.
 - Configure mailbox and calendar consent separately from sign-in. Provider approvals, OAuth setup and manual email import are documented in [Connected accounts](docs/INTEGRATIONS.md).
 

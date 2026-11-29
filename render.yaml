@@ -13,6 +13,14 @@ services:
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY
         sync: false
+      - key: FOLIO_LLM_PROVIDER
+        value: gemini
+      - key: FOLIO_LLM_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai
+      - key: FOLIO_LLM_MODEL
+        value: gemini-3.8-flash
+      - key: FOLIO_LLM_API_KEY
+        sync: false
 
   - type: web
     name: folio-web-vatsalsoni124

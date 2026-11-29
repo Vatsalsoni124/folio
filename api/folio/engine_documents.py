@@ -156,7 +156,9 @@ def _docx(data: bytes) -> tuple[str, int, list[str], bool]:
     parts: list[str] = []
     for item in document.iter_inner_content():
         if isinstance(item, Paragraph):
-            parts.append(item.text)
+            paragraph_properties = item._p.pPr
+            is_list = item.style.name.lower().startswith("list") or bool(paragraph_properties is not None and paragraph_properties.numPr is not None)
+            parts.append(f"• {item.text}" if is_list and item.text.strip() else item.text)
         elif isinstance(item, Table):
             warnings.append('A Word table was flattened in row order. Verify cells appear in the expected sequence.')
             seen = set()

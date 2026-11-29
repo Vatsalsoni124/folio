@@ -38,3 +38,18 @@ export async function download(path: string, filename: string) {
   anchor.click();
   if (!signed) window.setTimeout(() => URL.revokeObjectURL(object), 1500);
 }
+
+export async function documentPreview(path: string, options?: RequestInit) {
+  const response = await request(path, options);
+  if (response.headers.get("Content-Type")?.includes("application/json")) {
+    const result = await response.json() as { signed_url?: string };
+    if (result.signed_url) {
+      const url = new URL(result.signed_url);
+      url.searchParams.delete("download");
+      return { url: url.toString(), revoke: () => {} };
+    }
+    throw new Error("The document preview is unavailable.");
+  }
+  const url = URL.createObjectURL(await response.blob());
+  return { url, revoke: () => URL.revokeObjectURL(url) };
+}

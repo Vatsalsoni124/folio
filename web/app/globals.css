@@ -237,10 +237,18 @@ input[type="checkbox"] { accent-color: var(--red); width: 1rem; height: 1rem; }
 .mascot-right { left: 52px; top: 3px; }
 .mascot-pen { left: 5px; top: 22px; }
 .xray { margin-top: 1.2rem; }
-.xray pre, .resume-text { max-height: 520px; white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; font: .86rem/1.6 var(--mono); }
-.xray pre { background: #f6f3e9; border: 1px solid var(--border); padding: .8rem; }
+.xray pre, .resume-text { max-height: 520px; white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; }
+.xray pre { background: #f6f3e9; border: 1px solid var(--border); padding: .8rem; font: .86rem/1.6 var(--mono); }
+.resume-text { font: .94rem/1.65 var(--sans); }
+.document-text { background: #fffef9; border: 1px solid var(--border); padding: .8rem; }
+.resume-frame { width: 100%; height: clamp(420px, 68vh, 820px); border: 1px solid var(--border); background: white; }
+.resume-editor { min-height: 26rem; font: .94rem/1.65 var(--sans) !important; }
+.studio-details > summary, .studio-history > summary { cursor: pointer; font-weight: 650; }
+.studio-details > summary { font-size: 1.15rem; }
+.studio-history { border-top: 1px solid var(--border); padding-top: .8rem; }
 .studio-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0; }
-.studio-grid .resume-text { height: clamp(310px, 47vh, 490px); border: 1px solid var(--border); padding: .8rem; }
+.studio-grid .resume-text { min-height: 310px; }
+.job-filters { align-items: end; }
 .studio-controls .button { align-self: end; }
 .studio-change, .version-row { border-top: 1px solid var(--border); padding-top: .8rem; }
 .studio-change h3 { text-transform: capitalize; }

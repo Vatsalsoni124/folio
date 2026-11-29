@@ -225,7 +225,7 @@ export function Sketchbook({ view: initialView }: { view: string }) {
             view === "builder" ? <Builder saved={() => { refresh(); go("library"); }} /> :
             loading && !analysis ? <p className="notice" role="status">Opening your resume notes…</p> :
             view === "studio" ? <Studio key={`${resume?.id}-${analysis?.id}`} resume={resume} analysis={analysis} go={go} /> :
-            <ReportPage active={analysis} resume={resume} analyses={analyses} detailed={view === "report"} choose={choose} go={go} onCompare={startComparison} />}
+            <ReportPage active={analysis} resume={resume} analyses={analyses} detailed={view === "report"} choose={choose} go={go} />}
         </motion.div>}
     </main>
     <footer className="site-footer">

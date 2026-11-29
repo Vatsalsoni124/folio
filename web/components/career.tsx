@@ -209,7 +209,7 @@ function Jobs({go, onAnalyze, resumeId}: {go: Navigate; onAnalyze: Analyze; resu
       <button className="button secondary" aria-pressed={!saved} onClick={() => {setShowSaved(false); setCreating(false); setSelected(null);}}>Discover</button>
       <button className="button secondary" aria-pressed={saved} onClick={() => setShowSaved(true)}>Saved jobs</button>
     </div>
-    {!saved && <JobDiscovery key={resumeId ?? "no-resume"} resumeId={resumeId} onCompare={onAnalyze} />}
+    {!saved && <JobDiscovery key={resumeId ?? "no-resume"} resumeId={resumeId} />}
     {creating && <JobEditor onSave={(job) => { jobs.reload(); select(job); }} />}
     <Feedback feedback={action.feedback} />
     {saved && <div className="career-split">

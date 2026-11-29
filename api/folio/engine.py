@@ -148,17 +148,31 @@ ROLE_SIGNALS = {
 }
 
 
-def role_suggestions(parsed: dict) -> list[dict]:
+def role_suggestions(parsed: dict, profile: dict | None = None) -> list[dict]:
     sections = parsed.get("sections", [])
-    lines = [line for section in sections for line in section["lines"]][:400]
-    skills = {skill for line in lines for skill in _known_skills(line)}
+    lines = [(section.get("name", ""), line) for section in sections for line in section.get("lines", [])]
     ranked = []
     for title, (aliases, related) in ROLE_SIGNALS.items():
-        named = next((term for term in (title, *aliases) if any(_evidence(term, line) for line in lines)), None)
-        evidence = [skill for skill in related if skill in skills]
-        if named or len(evidence) >= 2:
-            signals = evidence or [named]
-            ranked.append((10 * bool(named) + len(evidence), {"title": title, "skills": signals[:3]}))
+        named = next((term for term in (title, *aliases)
+                      if any(_evidence(term, line) for _section, line in lines)), None)
+        named_work = next((term for term in (title, *aliases)
+                           if any(_section in {"experience", "projects"} and _evidence(term, line)
+                                  for _section, line in lines)), None)
+        evidence = [skill for skill in related if any(_evidence(alias, line)
+                    for _section, line in lines for alias in ALIASES.get(skill, (skill,)))]
+        # A target role in the user's profile is an explicit preference; other roles need resume evidence.
+        preferred = any(_term(title).search(value) or any(_term(alias).search(value) for alias in aliases)
+                        for value in (profile or {}).get("target_roles", []) if isinstance(value, str))
+        if preferred or named or len(evidence) >= 3:
+            score = 100 * preferred + 14 * bool(named_work) + 5 * bool(named) + 2 * len(evidence)
+            ranked.append((score, {"title": title, "skills": evidence[:4], "source": "profile" if preferred else "resume"}))
+
+    for value in (profile or {}).get("target_roles", []):
+        if (not isinstance(value, str) or not value.strip() or
+                any(_term(term).search(value) for title, (aliases, _related) in ROLE_SIGNALS.items() for term in (title, *aliases))):
+            continue
+        ranked.append((100, {"title": value.strip()[:80], "skills": [], "source": "profile"}))
+
     ranked.sort(key=lambda match: match[0], reverse=True)
     return [role for _, role in ranked[:3]]
 

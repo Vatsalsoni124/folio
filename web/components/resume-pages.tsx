@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, Download, FileText, FileUp, LayoutList, Plus, ScanLine, Undo2, Redo2, X } from "lucide-react";
-import { api, download, json } from "@/lib/api";
+import { api, documentPreview, download, json } from "@/lib/api";
 import { targetSchema, validateFile, type Analysis, type Change, type Report, type Resume, type Revision, type Version } from "@/lib/resume";
 import { Button } from "./button";
 import { JobDiscovery } from "./job-discovery";
@@ -190,11 +190,12 @@ function ReportMascot() {
   </div>;
 }
 
-export function ReportPage({ active, resume, analyses, detailed, choose, go, onCompare }: {
+export function ReportPage({ active, resume, analyses, detailed, choose, go }: {
   active?: Analysis; resume?: Resume; analyses: Analysis[]; detailed: boolean; choose: (id: string) => void; go: (view: string) => void;
-  onCompare: (target: Target) => void;
 }) {
   const [xray, setXray] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(detailed);
+  const showDetailed = detailed || detailsOpen;
   if (!active) return <div className="stack">
     <PageHeading title="Resume analyses" />
     <Button onClick={() => go("upload")}>Analyze a resume</Button>
@@ -203,7 +204,7 @@ export function ReportPage({ active, resume, analyses, detailed, choose, go, onC
   const sameResume = analyses.filter((item) => item.resume_id === active.resume_id);
   const targets = sameResume.filter((item) => item.job_description).slice(0, 3);
   return <>
-    <PageHeading title={detailed ? "Detailed report" : "Resume analysis"}
+    <PageHeading title="Resume analysis"
       description={[resume?.filename, active.title].filter(Boolean).join(" · ")} />
     {sameResume.length > 1 && <label className="field report-select">Compare saved results
       <select value={active.id} onChange={(event) => choose(event.target.value)}>
@@ -213,30 +214,31 @@ export function ReportPage({ active, resume, analyses, detailed, choose, go, onC
     <div className="score-spread">
       <div className="report-columns">
         <Score report={report} />
-        <Factors report={report} detailed={detailed} />
+        <Factors report={report} detailed={showDetailed} />
         <section className="paper next-edit stack">
           <div className="row justify-between"><h2>Next steps</h2>{!detailed && <ReportMascot />}</div>
-          {(report.feedback.length ? report.feedback : ["Your resume has a clear structure."]).slice(0, detailed ? 10 : 2)
+          {(report.feedback.length ? report.feedback : ["Your resume has a clear structure."]).slice(0, showDetailed ? 10 : 2)
             .map((item) => <p key={item}>{item}</p>)}
           <div className="row">
             {active.job_description && <Button onClick={() => go("studio")}>Open revision studio</Button>}
-            {!detailed && <Button variant="secondary" onClick={() => go("report")}>Open detailed report</Button>}
-            {detailed && <Button variant="secondary" onClick={() => setXray((old) => !old)}><ScanLine size={16} /> {xray ? "Hide ATS X-Ray" : "Open ATS X-Ray"}</Button>}
+            {!showDetailed && <Button variant="secondary" onClick={() => setDetailsOpen(true)}>Show more analysis</Button>}
+            {showDetailed && !detailed && <Button variant="secondary" onClick={() => { setDetailsOpen(false); setXray(false); }}>Hide detailed analysis</Button>}
+            {showDetailed && <Button variant="secondary" onClick={() => setXray((old) => !old)}><ScanLine size={16} /> {xray ? "Hide ATS X-Ray" : "Open ATS X-Ray"}</Button>}
           </div>
         </section>
       </div>
-      {!active.job_description ? <JobDiscovery key={active.resume_id} resumeId={active.resume_id} onCompare={onCompare} /> : <aside className="paper sheet sage stack">
+      {!active.job_description ? <JobDiscovery key={active.resume_id} resumeId={active.resume_id} /> : <aside className="paper sheet sage stack">
         <h2>Skills and keywords</h2>
         {report.matched_skills.length > 0 && <div>
           <h3>Verified in the draft</h3>
           <ul className="evidence-list">{report.matched_skills.map((item) => <li key={item.skill}><strong>{item.skill}</strong> <small>{item.method}</small>
-            {detailed && <p>{item.evidence}</p>}</li>)}</ul>
+            {showDetailed && <p>{item.evidence}</p>}</li>)}</ul>
         </div>}
         {report.missing_skills.length > 0 && <div><h3>Skills to verify</h3><p>{report.missing_skills.join(", ")}</p></div>}
-        {detailed && report.preferred_skills.length > 0 && <div><h3>Preferred skills</h3><p>{report.preferred_skills.join(", ")}</p></div>}
-        {detailed && report.keywords.matched.length > 0 && <div><h3>Covered keywords</h3><p>{report.keywords.matched.join(", ")}</p></div>}
-        {detailed && report.keywords.missing.length > 0 && <div><h3>Missing keywords</h3><p>{report.keywords.missing.join(", ")}</p></div>}
-        {detailed && report.uncertainty.map((item) => <p key={item} className="muted">{item}</p>)}
+        {showDetailed && report.preferred_skills.length > 0 && <div><h3>Preferred skills</h3><p>{report.preferred_skills.join(", ")}</p></div>}
+        {showDetailed && report.keywords.matched.length > 0 && <div><h3>Covered keywords</h3><p>{report.keywords.matched.join(", ")}</p></div>}
+        {showDetailed && report.keywords.missing.length > 0 && <div><h3>Missing keywords</h3><p>{report.keywords.missing.join(", ")}</p></div>}
+        {showDetailed && report.uncertainty.map((item) => <p key={item} className="muted">{item}</p>)}
       </aside>}
     </div>
     {targets.length > 1 && <section className="paper sheet stack role-comparison">
@@ -254,7 +256,7 @@ export function ReportPage({ active, resume, analyses, detailed, choose, go, onC
         </table>
       </div>
     </section>}
-    {detailed && xray && <section className="paper sheet stack xray">
+    {showDetailed && xray && <section className="paper sheet stack xray">
       <h2>ATS X-Ray</h2><p className="muted">Machine-readable text in the extracted reading order.</p>
       {report.warnings.map((warning) => <p className="notice" key={warning}>{warning}</p>)}
       {resume?.parsed.ocr && <p className="mono">Includes OCR output</p>}
@@ -293,8 +295,45 @@ export function Studio({ resume, analysis, go }: { resume?: Resume; analysis?: A
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [originalUrl, setOriginalUrl] = useState("");
+  const [draftUrl, setDraftUrl] = useState("");
+  const [previewBusy, setPreviewBusy] = useState(false);
+  const [previewStale, setPreviewStale] = useState(false);
+  const originalRevoke = useRef<() => void>(() => {});
+  const draftRevoke = useRef<() => void>(() => {});
+  const initialText = useRef(resume?.parsed.text || "");
   const snapshot = history[cursor];
   const id = resume?.id;
+
+  useEffect(() => {
+    if (!id || !resume?.filename.toLowerCase().endsWith(".pdf")) return;
+    let alive = true;
+    void documentPreview(`/resumes/${id}/export?format=pdf`).then((preview) => {
+      if (!alive) return preview.revoke();
+      originalRevoke.current();
+      originalRevoke.current = preview.revoke;
+      setOriginalUrl(preview.url);
+    }).catch((problem) => { if (alive) setError(errorText(problem)); });
+    return () => { alive = false; originalRevoke.current(); originalRevoke.current = () => {}; };
+  }, [id, resume?.filename]);
+
+  useEffect(() => () => {
+    originalRevoke.current();
+    draftRevoke.current();
+  }, []);
+
+  useEffect(() => {
+    if (!id) return;
+    let alive = true;
+    void documentPreview(`/resumes/${id}/preview`, json("POST", { title: "Draft preview", text: initialText.current }))
+      .then((preview) => {
+        if (!alive) return preview.revoke();
+        draftRevoke.current();
+        draftRevoke.current = preview.revoke;
+        setDraftUrl(preview.url);
+      }).catch((problem) => { if (alive) setError(errorText(problem)); });
+    return () => { alive = false; };
+  }, [id]);
 
   useEffect(() => {
     if (!id) return;
@@ -310,6 +349,21 @@ export function Studio({ resume, analysis, go }: { resume?: Resume; analysis?: A
     setCursor(items.length - 1);
     setComparison(null);
     setStatus("");
+    setPreviewStale(true);
+  }
+
+  async function updateDraftPreview() {
+    if (!id) return;
+    setPreviewBusy(true);
+    setError("");
+    try {
+      const preview = await documentPreview(`/resumes/${id}/preview`, json("POST", { title: label || "Draft preview", text: snapshot.text }));
+      draftRevoke.current();
+      draftRevoke.current = preview.revoke;
+      setDraftUrl(preview.url);
+      setPreviewStale(false);
+    } catch (problem) { setError(errorText(problem)); }
+    finally { setPreviewBusy(false); }
   }
 
   async function generate() {
@@ -319,7 +373,9 @@ export function Studio({ resume, analysis, go }: { resume?: Resume; analysis?: A
       const result = await api<Revision>(`/resumes/${id}/revise`, json("POST", { analysis_id: analysis?.id, mode, sections: mode === "custom" ? sections : [] }));
       setRevision(result);
       push({ text: result.text, rejected: [] });
-      setStatus(result.changes.length ? "Suggestions added to the editable draft." : "The current draft is ready for your review.");
+      setStatus(result.changes.length
+        ? result.provider === "gemini" ? "Gemini prepared source-backed edits. Review every claim before saving." : "Local suggestions prioritize existing resume evidence. Review each change before saving."
+        : "No supported changes were found for this resume and role. Add a specific target description or edit the draft yourself.");
     } catch (problem) { setError(errorText(problem)); }
     finally { setBusy(""); }
   }
@@ -354,6 +410,8 @@ export function Studio({ resume, analysis, go }: { resume?: Resume; analysis?: A
     <Button onClick={() => go("upload")}>Choose a target role</Button>
   </div>;
 
+  const originalIsPdf = resume.filename.toLowerCase().endsWith(".pdf");
+
   return <>
     <PageHeading title="Revision studio" description={`${resume.filename} · ${analysis.title || "Target role"}`} />
     <section className="paper sheet studio-controls stack">
@@ -368,24 +426,29 @@ export function Studio({ resume, analysis, go }: { resume?: Resume; analysis?: A
             setSections((old) => event.target.checked ? [...old, item.name] : old.filter((section) => section !== item.name));
           }} /> {item.name}</label>)}
       </div></fieldset>}
+      <p className="muted">Local suggestions only reorder existing content. When Gemini is configured, your resume and job description are sent to Google for source-backed rewrite suggestions. Review every edit before saving.</p>
       {error && <p className="notice error" role="alert">{error}</p>}
       {status && <p className="notice" role="status">{status}</p>}
     </section>
     <div className="studio-grid">
-      <section className="paper sheet stack"><h2>Original resume</h2><pre className="resume-text">{resume.parsed.text}</pre>
+      <section className="paper sheet stack"><h2>{originalIsPdf ? "Original PDF" : "Original text"}</h2>
+        {originalUrl ? <iframe className="resume-frame" title="Exact uploaded resume PDF" src={originalUrl} /> :
+          <pre className="resume-text document-text">{originalIsPdf ? "Loading the uploaded PDF…" : resume.parsed.text}</pre>}
+        {originalIsPdf && <p className="muted">This is the original uploaded file with its layout preserved.</p>}
         <DownloadButtons label={resume.filename} path={`/resumes/${resume.id}`} onError={setError} />
       </section>
       <section className="paper sheet stack"><div className="row justify-between">
-        <h2>Editable draft</h2><div className="row">
-          <Button variant="icon" aria-label="Undo" disabled={!cursor} onClick={() => { setCursor(cursor - 1); setComparison(null); }}><Undo2 size={17} /></Button>
-          <Button variant="icon" aria-label="Redo" disabled={cursor >= history.length - 1} onClick={() => { setCursor(cursor + 1); setComparison(null); }}><Redo2 size={17} /></Button>
-        </div></div>
-        <textarea className="resume-text editor" aria-label="Editable resume" value={snapshot.text} maxLength={100000}
-          onChange={(event) => push({ ...snapshot, text: event.target.value })} />
+        <h2>Draft PDF preview</h2><Button variant="secondary" disabled={previewBusy} onClick={() => void updateDraftPreview()}>
+          {previewBusy ? "Updating preview…" : previewStale ? "Update PDF preview" : "Refresh PDF preview"}</Button></div>
+        {draftUrl ? <iframe className="resume-frame" title="Tailored resume PDF preview" src={draftUrl} /> :
+          <p className="muted" role="status">Preparing the draft preview…</p>}
+        <p className="muted">The draft uses Folio’s clean PDF layout. Only the original PDF can retain the exact uploaded design.</p>
       </section>
     </div>
-    {revision && <section className="paper sheet stack">
-      <h2>Review suggestions</h2>
+    <details className="paper sheet stack studio-details" open={!!revision}>
+      <summary>Review suggestions</summary>
+      {!revision && <p className="muted">Generate suggestions to see role-specific changes.</p>}
+      {revision && <>
       {revision.changes.length === 0 && <p>The revision engine found no supported edits with this mode.</p>}
       {revision.changes.map((change) => <article key={change.id} className="studio-change stack">
         <div className="row justify-between"><h3>{change.section}</h3>
@@ -394,9 +457,19 @@ export function Studio({ resume, analysis, go }: { resume?: Resume; analysis?: A
       </article>)}
       {revision.questions.length > 0 && <aside className="stack sage question-note"><h3>Questions to check</h3>
         <ul className="evidence-list">{revision.questions.map((question) => <li key={question}>{question}</li>)}</ul></aside>}
-    </section>}
-    <section className="paper sheet stack">
-      <h2>Compare and save</h2>
+      </>}
+    </details>
+    <details className="paper sheet stack studio-details">
+      <summary>Edit resume text</summary>
+      <div className="row justify-between"><span>Undo or redo your edits</span><div className="row">
+        <Button variant="icon" aria-label="Undo" disabled={!cursor} onClick={() => { setCursor(cursor - 1); setComparison(null); setPreviewStale(true); }}><Undo2 size={17} /></Button>
+        <Button variant="icon" aria-label="Redo" disabled={cursor >= history.length - 1} onClick={() => { setCursor(cursor + 1); setComparison(null); setPreviewStale(true); }}><Redo2 size={17} /></Button>
+      </div></div>
+      <textarea className="resume-editor editor" aria-label="Editable resume text" value={snapshot.text} maxLength={100000}
+        onChange={(event) => push({ ...snapshot, text: event.target.value })} />
+    </details>
+    <details className="paper sheet stack studio-details">
+      <summary>Compare and save</summary>
       <p className="muted">Folio exports and reparses the selected format before calculating the draft’s estimate.</p>
       <div className="row">
         <label className="field grow">Version title<input value={label} maxLength={180} onChange={(event) => setLabel(event.target.value)} /></label>
@@ -418,15 +491,15 @@ export function Studio({ resume, analysis, go }: { resume?: Resume; analysis?: A
         {comparison.analysis.feedback.map((item) => <p className="muted" key={item}>{item}</p>)}
         {comparison.id && <DownloadButtons label={comparison.label} path={`/versions/${comparison.id}`} onError={setError} />}
       </div>}
-    </section>
-    <section className="paper sheet stack"><h2>Version history</h2>
+      <details className="stack studio-history"><summary>Version history</summary>
       {versions.length === 0 && <p className="muted">Saved drafts will appear here.</p>}
       {versions.map((item) => <div className="row version-row" key={item.id}><div className="grow"><strong>{item.label}</strong>
         <p className="muted">{new Date(item.created_at).toLocaleString()} · {item.analysis.score}/100</p></div>
         <Button variant="secondary" onClick={() => { push({ text: item.text, rejected: [] }); setComparison(item); }}>Load draft</Button>
         <DownloadButtons label={item.label} path={`/versions/${item.id}`} onError={setError} />
       </div>)}
-    </section>
+      </details>
+    </details>
   </>;
 }
 

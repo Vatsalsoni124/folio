@@ -224,11 +224,24 @@ def resume(id: str, store: Store = Depends(get_store)):
     return owned(store, "resumes", id)
 
 
+@router.get("/resumes/{id}/preview")
+def preview_original(id: str, store: Store = Depends(get_store)):
+    limit(store.user_id, "preview", 24)
+    original = owned(store, "resumes", id)
+    key = original.get("file_key", "")
+    if not key.endswith(".pdf"):
+        raise HTTPException(422, "Upload a PDF to preview its exact original layout.")
+    if store.origin:
+        return {"signed_url": store.signed_file(key, download=False)}
+    data, _mime = store.read_local_file(key)
+    return Response(data, media_type=PDF, headers={"Content-Disposition": "inline; filename=original.pdf"})
+
+
 @router.get("/resumes/{id}/opportunities")
 def resume_opportunities(id: str, openings: bool = False, store: Store = Depends(get_store)):
     limit(store.user_id, "resume_opportunities", 18)
     original = owned(store, "resumes", id)
-    roles = role_suggestions(original["parsed"])
+    roles = role_suggestions(original["parsed"], store.get("profile", "self") or {})
     return {"roles": roles, "openings": recommended_openings(roles) if openings else []}
 
 
@@ -309,6 +322,14 @@ def revision(id: str, body: RevisionInput, store: Store = Depends(get_store)):
 def versions(id: str, store: Store = Depends(get_store)):
     owned(store, "resumes", id)
     return [row for row in store.list("versions") if row["resume_id"] == id]
+
+
+@router.post("/resumes/{id}/preview")
+def preview_resume(id: str, body: DraftInput, store: Store = Depends(get_store)):
+    limit(store.user_id, "preview", 24)
+    owned(store, "resumes", id)
+    output = checked(export_resume, body.text, "pdf")
+    return Response(output, media_type=PDF, headers={"Content-Disposition": "inline; filename=folio-draft.pdf"})
 
 
 def evaluate_version(id: str, body: VersionInput, store: Store) -> tuple[dict, bytes]:
