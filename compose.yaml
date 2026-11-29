@@ -1,0 +1,54 @@
+services:
+  web:
+    build:
+      context: ./web
+      args:
+        FOLIO_API_URL: http://api:8000
+        NEXT_PUBLIC_FOLIO_LOCAL: ${NEXT_PUBLIC_FOLIO_LOCAL:-0}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
+        NEXT_PUBLIC_ENABLE_MICROSOFT: ${NEXT_PUBLIC_ENABLE_MICROSOFT:-0}
+    ports:
+      - "${FOLIO_BIND_ADDRESS:-127.0.0.1}:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+  api:
+    build:
+      context: ./api
+      args:
+        ENABLE_SEMANTIC: ${ENABLE_SEMANTIC:-0}
+    env_file: .env
+    environment:
+      FOLIO_LOCAL_DB: /app/.folio/workspace.sqlite3
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+    volumes:
+      - folio_local:/app/.folio
+    networks: [default, parsing]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      - redis
+  worker:
+    profiles: ["queue"]
+    build: ./api
+    environment:
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      FOLIO_QUEUE_KEY: ${FOLIO_QUEUE_KEY:-}
+      FOLIO_OCR_LANG: ${FOLIO_OCR_LANG:-eng}
+    command: ["python", "-m", "folio.worker"]
+    networks: [parsing]
+    depends_on:
+      - redis
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [parsing]
+networks:
+  parsing:
+    internal: true
+volumes:
+  folio_local:
