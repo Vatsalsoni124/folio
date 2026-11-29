@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: folio-api-vatsalsoni124
+    runtime: docker
+    plan: free
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: ./api
+    healthCheckPath: /api/health
+    envVars:
+      - key: FOLIO_LOCAL_MODE
+        value: "0"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+
+  - type: web
+    name: folio-web-vatsalsoni124
+    runtime: docker
+    plan: free
+    dockerfilePath: ./web/Dockerfile
+    dockerContext: ./web
+    envVars:
+      - key: FOLIO_API_URL
+        value: https://folio-api-vatsalsoni124.onrender.com
+      - key: NEXT_PUBLIC_FOLIO_LOCAL
+        value: "0"
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
