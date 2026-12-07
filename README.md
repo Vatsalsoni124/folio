@@ -20,7 +20,7 @@ Start the API and web servers in separate terminals at the repository root.
 npm.cmd --prefix web run dev
 ```
 
-Open **http://localhost:3000**. With the example environment, create an email and password account. Local accounts and records are stored in SQLite. Sign in again from another browser pointed at the same instance to access that account. If you create the account from a browser with a previous local workspace, Folio transfers those records to the account. With Supabase configured, use the shared account options below.
+Open **https://folio-web-vatsalsoni124.onrender.com** With the example environment, create an email and password account. Local accounts and records are stored in SQLite. Sign in again from another browser pointed at the same instance to access that account. If you create the account from a browser with a previous local workspace, Folio transfers those records to the account. With Supabase configured, use the shared account options below.
 
 Analyze a resume on its own to see its health report and suggested job searches. Open the optional target-role form to compare against a specific description.
 
